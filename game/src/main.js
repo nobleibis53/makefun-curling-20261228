@@ -3,7 +3,7 @@
 // match rules, lets the AI deliver on its turn, and stages the demo poses
 // used for the entry screenshots (?shot=start|play|end|aurora).
 
-import { MATCH, PHYSICS, SCENES } from './config.js';
+import { MATCH, PHYSICS, SCENES, WEIGHT_PRESETS } from './config.js';
 import { Match, newStone } from './match.js';
 import { stepStones } from './physics.js';
 import { InputController } from './input.js';
@@ -26,6 +26,8 @@ const state = {
   sweeping: false,
   aim: null,
   rotation: 1,
+  lockPower: null,
+  lockLabel: null,
   humanTeam: 0,
   hoverStone: null,
   mode: '1p',
@@ -73,7 +75,7 @@ function beginAiming() {
 function launch({ pullPx, dirX, dirY }) {
   const m = state.match;
   if (m.scene !== SCENES.aiming) return;
-  const power = Math.min(1, pullPx / 230);
+  const power = state.lockPower ?? Math.min(1, pullPx / 230);
   const speed = 1.6 + power * (PHYSICS.maxSpeed - 1.6);
   deliver(state.pendingStone, dirX, dirY, speed, state.rotation);
 }
@@ -98,7 +100,10 @@ function aiTurn(now) {
   if (state.aiDelayUntil === 0 || now < state.aiDelayUntil) return;
   state.aiDelayUntil = 0;
   const m = state.match;
-  const shot = planShot(m.stones.filter((s) => !s.removed), m.currentTeam, null);
+  const t = m.currentTeam;
+  const shot = planShot(m.stones.filter((s) => !s.removed), t, null, {
+    leading: m.totals[t] > m.totals[1 - t],
+  });
   deliver(state.pendingStone, shot.vx / Math.hypot(shot.vx, shot.vy), shot.vy / Math.hypot(shot.vx, shot.vy),
     Math.hypot(shot.vx, shot.vy), shot.rotation);
   state.movingStone.aiSweep = shot.intent !== 'draw';
@@ -155,6 +160,13 @@ const input = new InputController(canvas, {
   onLaunch: launch,
   onAim: (aim) => { state.aim = aim; },
   onRotation: (rot) => { state.rotation = rot; },
+  onPowerPreset: (i) => {
+    if (state.scene !== SCENES.aiming) return;
+    if (i < 0 || !WEIGHT_PRESETS[i]) { state.lockPower = null; state.lockLabel = null; return; }
+    state.lockPower = WEIGHT_PRESETS[i].power;
+    state.lockLabel = WEIGHT_PRESETS[i].label;
+    sfx.button();
+  },
   canSweep: () => state.scene === SCENES.sliding && state.movingStone
     && (state.match.mode === '2p' || state.movingStone.team === state.humanTeam),
   onSweep: (on) => {
@@ -210,21 +222,27 @@ function stage(shot) {
   const m = state.match;
   m.endBreakUntil = 0;
   if (shot === 'start') {
-    // Cover pose: mid-game aim, both colours in the house, hammer in play.
+    // Cover pose: a contested house, both colours around the button, the
+    // hammer in play and a draw-weight aim line running the sheet.
     m.end = 1;
     m.hammer = 0;
     m.scores[0] = [0, 2];
     m.totals[0] = 0; m.totals[1] = 2;
     m.thrown = [3, 2];
-    m.stones.push(newStone(1, 21.1, -0.15), newStone(0, 20.4, 0.45), newStone(1, 19.7, 0.85),
-      newStone(0, 18.6, -0.6));
+    m.stones.push(newStone(1, 21.05, -0.12), newStone(0, 20.45, 0.42), newStone(0, 21.55, 0.5),
+      newStone(1, 19.85, 0.78), newStone(1, 18.55, -0.55), newStone(0, 22.05, -0.85));
     for (const s of m.stones) {
-      for (let i = 0; i < 30; i++) {
-        s.trail.push({ x: Math.max(7, s.x - 0.05 * i), y: s.y + (i > 20 ? (i - 20) * 0.01 * (s.team ? 1 : -1) : 0), swept: false });
+      const bend = s.team ? 1 : -1;
+      for (let i = 0; i < 34; i++) {
+        s.trail.push({
+          x: Math.max(7, s.x - 0.05 * i),
+          y: s.y + (i > 22 ? (i - 22) * 0.012 * bend : 0) + Math.sin(i * 0.4) * 0.004,
+          swept: false,
+        });
       }
     }
     state.pendingStone = m.beginThrow();
-    state.aim = { dirX: 0.985, dirY: -0.10, power: 0.72 };
+    state.aim = { dirX: 0.985, dirY: -0.085, power: 0.74 };
     m.message = ''; m.messageUntil = 0;
   } else if (shot === 'play') {
     m.end = 1;

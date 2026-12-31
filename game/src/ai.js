@@ -51,7 +51,7 @@ function solveLine(team, targetX, targetY, speed, rotation) {
   return { aimY, rest };
 }
 
-export function planShot(stones, team, rotationPref) {
+export function planShot(stones, team, rotationPref, sit = {}) {
   const opp = 1 - team;
   const live = stones.filter((s) => !s.removed);
   const oppInHouse = live.filter((s) => s.team === opp && isInHouse(s))
@@ -73,9 +73,17 @@ export function planShot(stones, team, rotationPref) {
     }
   }
   if (!target) {
-    // Guard in front of the house when we hold shot stone; otherwise draw.
-    if (ownBest && Math.hypot(ownBest.x - TEE_X, ownBest.y) < 0.9 && live.length > 2) {
-      target = { x: TEE_X - 2.4, y: (Math.random() < 0.5 ? -1 : 1) * 0.55 };
+    const ownDist = ownBest ? Math.hypot(ownBest.x - TEE_X, ownBest.y) : 99;
+    const enemyDist = enemy ? Math.hypot(enemy.x - TEE_X, enemy.y) : 99;
+    // Holding shot stone: tuck a guard between it and the incoming stones,
+    // keener to protect a lead late in the match than to guard a tie.
+    const holdingShot = ownBest && ownDist < enemyDist && ownDist < 1.3;
+    const protectRate = sit.leading ? 0.8 : 0.45;
+    if (holdingShot && live.length >= 2 && Math.random() < protectRate) {
+      target = {
+        x: TEE_X - 2.6 + (Math.random() - 0.5) * 0.5,
+        y: ownBest.y * 0.4 + (Math.random() - 0.5) * 0.3,
+      };
       speed = weightFor(Math.hypot(target.x - HACK_X, target.y), 0);
       intent = 'guard';
     } else {

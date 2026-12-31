@@ -81,6 +81,12 @@ export class InputController {
   key(e) {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.h.onRotation(-1);
     if (e.code === 'ArrowRight' || e.code === 'KeyD') this.h.onRotation(1);
+    if (this.h.onPowerPreset) {
+      if (e.code === 'Digit1' || e.code === 'Numpad1') this.h.onPowerPreset(0);
+      if (e.code === 'Digit2' || e.code === 'Numpad2') this.h.onPowerPreset(1);
+      if (e.code === 'Digit3' || e.code === 'Numpad3') this.h.onPowerPreset(2);
+      if (e.code === 'Digit0' || e.code === 'Numpad0') this.h.onPowerPreset(-1);
+    }
     if (e.code === 'Space' && this.h.canSweep && this.h.canSweep() && !this.sweepHeld) {
       this.sweepHeld = true;
       this.h.onSweep(true);

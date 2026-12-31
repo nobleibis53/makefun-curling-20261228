@@ -55,6 +55,14 @@ export const MATCH = {
   },
 };
 
+// Weight presets: keys 1/2/3 lock the delivery weight so a player can aim the
+// line without also riding the power bar. Draw reaches the tee at ~79% power.
+export const WEIGHT_PRESETS = [
+  { label: 'guard weight', power: 0.52 },
+  { label: 'draw weight', power: 0.74 },
+  { label: 'hack weight · heavy', power: 0.95 },
+];
+
 export const SCENES = {
   title: 'title', aiming: 'aiming', sliding: 'sliding',
   settled: 'settled', endBreak: 'endBreak', final: 'final',

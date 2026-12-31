@@ -127,6 +127,9 @@ function drawSheet(ctx) {
   ctx.lineWidth = 2;
   ctx.strokeRect(0, BAND_TOP - 26, PIX.width, BAND_BOT - BAND_TOP + 52);
 
+  // The sky pools on the ice: drifting aurora light, clipped to the sheet.
+  drawAuroraReflection(ctx);
+
   // Pebbled ice.
   for (const p of pebbles) {
     ctx.globalAlpha = p.a;
@@ -136,6 +139,37 @@ function drawSheet(ctx) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+}
+
+// Aurora colours wash across the ice in faint, slow bands - the rink sits
+// under the northern lights and the sheet catches them. Kept light so the
+// stones and rings stay readable.
+function drawAuroraReflection(ctx) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, BAND_TOP - 26, PIX.width, BAND_BOT - BAND_TOP + 52);
+  ctx.clip();
+  const t = performance.now();
+  const bands = [
+    { y: CX - 50, h: 90, c: '64,224,168', spd: 0.00018, amp: 34 },
+    { y: CX + 40, h: 64, c: '120,140,230', spd: 0.00026, amp: 44 },
+    { y: CX + 6, h: 40, c: '90,210,200', spd: 0.00012, amp: 26 },
+  ];
+  for (const b of bands) {
+    const off = t * b.spd;
+    for (let layer = 0; layer < 2; layer++) {
+      ctx.beginPath();
+      for (let x = -20; x <= PIX.width + 20; x += 26) {
+        const y = b.y + Math.sin(x * 0.008 + off * 60 + layer * 1.7) * b.amp
+          + Math.sin(x * 0.019 + off * 90) * b.amp * 0.25;
+        if (x === -20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = `rgba(${b.c},${layer === 0 ? 0.10 : 0.05})`;
+      ctx.lineWidth = b.h;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 function drawSheetLines(ctx) {
@@ -255,6 +289,11 @@ function drawStone(ctx, s, hovered) {
   ctx.arc(x, y, r * 0.2, 0, Math.PI * 2);
   ctx.fillStyle = c.light;
   ctx.fill();
+  // Polished granite catches the rink lights: a small off-centre glint.
+  ctx.beginPath();
+  ctx.arc(x - r * 0.35, y - r * 0.38, r * 0.16, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.fill();
   ctx.restore();
 }
 
@@ -289,17 +328,17 @@ function drawAim(ctx, state) {
     ctx.closePath();
     ctx.fillStyle = 'rgba(255,214,102,0.95)';
     ctx.fill();
-    drawPowerBar(ctx, power);
+    drawPowerBar(ctx, state.lockPower ?? power, state.lockLabel);
   } else {
     ctx.fillStyle = 'rgba(30,45,70,0.8)';
     ctx.font = '15px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('drag back from the stone to aim · arrows choose the handle', PIX.width / 2, PIX.height - 96);
+    ctx.fillText('drag back to aim · 1/2/3 lock the weight · arrows choose the handle', PIX.width / 2, PIX.height - 96);
   }
   drawRotationButtons(ctx, state);
 }
 
-function drawPowerBar(ctx, power) {
+function drawPowerBar(ctx, power, lockedLabel) {
   const w = 300, h = 16, x = PIX.width / 2 - w / 2, y = PIX.height - 64;
   ctx.fillStyle = 'rgba(20,30,50,0.7)';
   roundRectPath(ctx, x, y, w, h, 8);
@@ -311,16 +350,23 @@ function drawPowerBar(ctx, power) {
   ctx.fillStyle = g;
   roundRectPath(ctx, x + 2, y + 2, (w - 4) * power, h - 4, 6);
   ctx.fill();
+  if (lockedLabel) {
+    // A locked preset shows a bright frame so the player knows the bar is not live.
+    ctx.strokeStyle = '#ffd666';
+    ctx.lineWidth = 2.5;
+    roundRectPath(ctx, x - 1, y - 1, w + 2, h + 2, 9);
+    ctx.stroke();
+  }
   ctx.fillStyle = '#dfe8ff';
   ctx.font = '12px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(weightLabel(power), PIX.width / 2, y - 6);
+  ctx.fillText(lockedLabel ? `${lockedLabel} · locked (0 to release)` : weightLabel(power), PIX.width / 2, y - 6);
 }
 
 export function weightLabel(power) {
-  if (power < 0.25) return 'hit-less · gentle weight';
-  if (power < 0.5) return 'draw weight';
-  if (power < 0.75) return 'guard / tap weight';
+  if (power < 0.3) return 'hit-less · gentle weight';
+  if (power < 0.55) return 'guard weight';
+  if (power < 0.82) return 'draw weight';
   return 'hack weight · heavy';
 }
 

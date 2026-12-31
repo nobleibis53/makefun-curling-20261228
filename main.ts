@@ -5,6 +5,8 @@
 // judge reads, with the vendored make.fun library. The game: an original curling match under the
 // northern lights - slingshot delivery, out/in-turn handles, broom sweeping, take-outs and draws,
 // mixed-doubles scoring over four ends, 1P vs an AI skip or 2P hotseat, synthesised sound.
+// Round-2 polish: the aurora pools on the ice as drifting light bands, weight presets lock
+// the delivery on keys 1/2/3, and the rival skip guards its shot stone when protecting a lead.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
