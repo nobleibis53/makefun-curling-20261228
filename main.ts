@@ -7,6 +7,8 @@
 // mixed-doubles scoring over four ends, 1P vs an AI skip or 2P hotseat, synthesised sound.
 // Round-2 polish: the aurora pools on the ice as drifting light bands, weight presets lock
 // the delivery on keys 1/2/3, and the rival skip guards its shot stone when protecting a lead.
+// Round-3 depth: the five-rock free guard zone is refereed (early guards restored, offenders
+// removed), and the AI skip runs a two-ply simulation search over candidate shots.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

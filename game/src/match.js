@@ -4,7 +4,8 @@
 // throwing the last stone of the end.
 
 import { MATCH, SCENES } from './config.js';
-import { scoreEnd, nextHammer } from './scoring.js';
+import { scoreEnd, nextHammer, isInHouse } from './scoring.js';
+import { WORLD } from './config.js';
 
 export function newStone(team, x, y, rotation = 1) {
   return {
@@ -52,6 +53,11 @@ export class Match {
   beginThrow() {
     this.currentTeam = this.nextTeam();
     this.scene = SCENES.aiming;
+    // Five-rock free guard zone: snapshot the guards before the delivery so
+    // an early take-out that clears one can be undone by the ruling.
+    this.fgzSnapshot = this.stones
+      .filter((s) => !s.removed && !isInHouse(s) && s.x > WORLD.hoglineX && s.x <= WORLD.teeX)
+      .map((s) => ({ stone: s, x: s.x, y: s.y }));
     const stone = newStone(this.currentTeam, 0.3, 0);
     this.pendingStone = stone;
     return stone;
@@ -61,9 +67,34 @@ export class Match {
   settleShot() {
     this.thrown[this.currentTeam]++;
     this.stones = this.stones.filter((s) => !s.removed);
+    this.enforceFreeGuardZone();
     const next = this.nextTeam();
     if (next === -1) this.closeEnd();
     else this.scene = SCENES.aiming;
+  }
+
+  // Five-rock rule: inside the first five deliveries of an end, a stone may
+  // not clear a guard from the free guard zone. If one did, the guard goes
+  // back on its spot and the offending delivered stone is removed.
+  enforceFreeGuardZone() {
+    const delivery = this.thrown[0] + this.thrown[1];
+    if (delivery > MATCH.stonesPerEnd || !this.fgzSnapshot) return;
+    let violated = false;
+    for (const snap of this.fgzSnapshot) {
+      if (snap.stone.removed) {
+        snap.stone.removed = false;
+        snap.stone.x = snap.x;
+        snap.stone.y = snap.y;
+        snap.stone.vx = 0; snap.stone.vy = 0;
+        snap.stone.trail = [];
+        violated = true;
+      }
+    }
+    if (violated && this.deliveredStone && !this.deliveredStone.removed) {
+      this.deliveredStone.removed = true;
+      this.stones = this.stones.filter((s) => !s.removed);
+      this.say('free guard zone - guard restored, delivered stone out', 2400);
+    }
   }
 
   closeEnd() {

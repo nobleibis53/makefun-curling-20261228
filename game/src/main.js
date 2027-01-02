@@ -87,6 +87,7 @@ function deliver(stone, dirX, dirY, speed, rotation) {
   stone.vy = dirY * speed;
   stone.rotation = rotation;
   m.stones.push(stone);
+  m.deliveredStone = stone; // named for the free-guard-zone ruling
   m.scene = SCENES.sliding;
   state.scene = SCENES.sliding;
   state.movingStone = stone;
@@ -103,6 +104,7 @@ function aiTurn(now) {
   const t = m.currentTeam;
   const shot = planShot(m.stones.filter((s) => !s.removed), t, null, {
     leading: m.totals[t] > m.totals[1 - t],
+    throwIndex: m.thrown[0] + m.thrown[1],
   });
   deliver(state.pendingStone, shot.vx / Math.hypot(shot.vx, shot.vy), shot.vy / Math.hypot(shot.vx, shot.vy),
     Math.hypot(shot.vx, shot.vy), shot.rotation);

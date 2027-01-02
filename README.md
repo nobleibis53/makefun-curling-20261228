@@ -22,14 +22,22 @@ node serve.ts          # serves game/ on http://localhost:8080
 - **Deliver** by dragging back from anywhere on the ice: the pull sets the weight,
   the pull line sets the delivery line; ←/→ (or the on-screen buttons) choose the
   in-turn or out-turn handle, and the stone curls as it slows.
+- **Weight presets**: keys 1/2/3 lock guard / draw / hack weight so you can aim
+  the line without riding the power bar; 0 releases the lock.
 - **Sweep** by holding the mouse button or Space while your stone slides: the broom
   carries it farther and flattens its curl — the trail shows the bent line.
-- **Take-outs and draws both pay**: the AI skip (or your hotseat opponent) guards,
-  draws and hits with shots planned by a private forward simulation of the real
-  physics, then adds a human-sized wobble.
+- **Five-rock free guard zone**: inside the first five deliveries of an end, a
+  stone that clears a guard from the zone is ruled out and the guard goes back
+  on its spot — early guards are real shields.
+- **Take-outs and draws both pay**: the rival skip is a simulation-search AI —
+  it plays candidate shots (draws, guards, take-outs in both handles) out on a
+  private copy of the board with the real physics, then keeps the shot whose
+  net position survives the opponent's best reply (two-ply minimax).
 - **Match play**: closest-stone scoring, hammer to the team that did not score,
   four ends, running scoreboard in the sport's own spirit, end-break and final
   banners. 1 Player vs the AI or 2 Players hotseat.
+- **The aurora is on the ice too**: the northern lights pool onto the sheet as
+  slow drifting bands of light, and the stones catch a glint of rink light.
 - **Sound** is synthesised live with the WebAudio API: granite clacks, broom hiss,
   release whoosh, end chime — no audio files.
 
